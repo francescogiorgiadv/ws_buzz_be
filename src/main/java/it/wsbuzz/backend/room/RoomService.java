@@ -3,7 +3,9 @@ package it.wsbuzz.backend.room;
 import it.wsbuzz.backend.room.dto.PlayerView;
 import it.wsbuzz.backend.room.dto.RoomJoinedResponse;
 import it.wsbuzz.backend.room.dto.RoomView;
+import it.wsbuzz.backend.room.dto.TimerRequest;
 import java.security.SecureRandom;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -64,13 +66,6 @@ public class RoomService {
     return room.snapshot();
   }
 
-  public RoomView resetRound(String code, String requesterId) {
-    Room room = requireRoom(code);
-    requireHost(room, requesterId);
-    room.resetRound();
-    log.info("Round resettato: code={} host={}", code, requesterId);
-    return room.snapshot();
-  }
 
   public RoomView setLocked(String code, String requesterId, boolean locked) {
     Room room = requireRoom(code);
@@ -145,6 +140,51 @@ public class RoomService {
     return room.snapshot();
   }
 
+  /**
+   * Annulla la prenotazione di un giocatore (o di tutti, se {@code targetPlayerId}
+   * e' null; in quel caso nel buzzer a esclusione si riapre anche il buzzer). Solo host.
+   */
+  public RoomView unlockBuzz(String code, String requesterId, String targetPlayerId) {
+    Room room = requireRoom(code);
+    requireHost(room, requesterId);
+    if (targetPlayerId == null) {
+      room.unlockAllBuzzes();
+      log.info("Prenotazioni sbloccate per tutti: code={} host={}", code, requesterId);
+    } else {
+      room.unlockBuzz(targetPlayerId);
+      log.info(
+          "Prenotazione sbloccata: code={} host={} playerId={}", code, requesterId, targetPlayerId);
+    }
+    return room.snapshot();
+  }
+
+  public RoomView updateOrdering(String code, String playerId, List<String> ordering) {
+    Room room = requireRoom(code);
+    room.updateOrdering(playerId, ordering);
+    return room.snapshot();
+  }
+
+  public RoomView confirmOrdering(String code, String playerId) {
+    Room room = requireRoom(code);
+    room.confirmOrdering(playerId);
+    log.info("Ordine confermato: code={} playerId={}", code, playerId);
+    return room.snapshot();
+  }
+
+  /** Sblocca il riordino di un giocatore (o di tutti, se {@code targetPlayerId} e' null). Solo host. */
+  public RoomView unlockOrdering(String code, String requesterId, String targetPlayerId) {
+    Room room = requireRoom(code);
+    requireHost(room, requesterId);
+    if (targetPlayerId == null) {
+      room.unlockAllOrderings();
+      log.info("Riordini sbloccati per tutti: code={} host={}", code, requesterId);
+    } else {
+      room.unlockOrdering(targetPlayerId);
+      log.info("Riordino sbloccato: code={} host={} playerId={}", code, requesterId, targetPlayerId);
+    }
+    return room.snapshot();
+  }
+
   /** Aumenta o diminuisce di 1 il punteggio di un concorrente. Solo host. */
   public RoomView adjustScore(String code, String requesterId, String targetPlayerId, int delta) {
     Room room = requireRoom(code);
@@ -169,6 +209,36 @@ public class RoomService {
     room.resetScores();
     log.info("Punteggi azzerati: code={} host={}", code, requesterId);
     return room.snapshot();
+  }
+
+  /** Avvia, ferma, resetta, mostra o nasconde il cronometro della stanza. Solo host. */
+  public RoomView controlTimer(
+      String code, String requesterId, TimerRequest.Action action, Integer durationSeconds) {
+    Room room = requireRoom(code);
+    requireHost(room, requesterId);
+    switch (action) {
+      case START -> room.startTimer(requireDuration(durationSeconds));
+      case STOP -> room.stopTimer();
+      case RESET -> room.resetTimer(requireDuration(durationSeconds));
+      case SHOW -> room.setTimerVisible(true);
+      case HIDE -> room.setTimerVisible(false);
+      case BIND -> room.setTimerBound(true);
+      case UNBIND -> room.setTimerBound(false);
+    }
+    log.info(
+        "Cronometro: code={} host={} action={} durationSeconds={}",
+        code,
+        requesterId,
+        action,
+        durationSeconds);
+    return room.snapshot();
+  }
+
+  private static int requireDuration(Integer durationSeconds) {
+    if (durationSeconds == null) {
+      throw new InvalidRoomOperationException("Indica la durata del cronometro in secondi");
+    }
+    return durationSeconds;
   }
 
   /**

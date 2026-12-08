@@ -14,4 +14,5 @@ public record RoomView(
     boolean locked,
     RoomMode mode,
     boolean trueFalse,
+    TimerView timer,
     List<PlayerView> players) {}

@@ -6,9 +6,11 @@ import it.wsbuzz.backend.room.dto.DefinitionUpdateRequest;
 import it.wsbuzz.backend.room.dto.ErrorMessage;
 import it.wsbuzz.backend.room.dto.LockRequest;
 import it.wsbuzz.backend.room.dto.ModeRequest;
+import it.wsbuzz.backend.room.dto.OrderingUpdateRequest;
 import it.wsbuzz.backend.room.dto.PlayerActionRequest;
 import it.wsbuzz.backend.room.dto.RoomView;
 import it.wsbuzz.backend.room.dto.ScoreRequest;
+import it.wsbuzz.backend.room.dto.TimerRequest;
 import it.wsbuzz.backend.room.dto.TrueFalseRequest;
 import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -42,9 +44,10 @@ public class RoomWebSocketController {
     broadcast(code, room);
   }
 
-  @MessageMapping("/rooms/{code}/reset")
-  public void reset(@DestinationVariable String code, @Valid @Payload PlayerActionRequest request) {
-    RoomView room = roomService.resetRound(code, request.playerId());
+  @MessageMapping("/rooms/{code}/buzz/unlock")
+  public void unlockBuzz(
+      @DestinationVariable String code, @Valid @Payload DefinitionUnlockRequest request) {
+    RoomView room = roomService.unlockBuzz(code, request.requesterId(), request.playerId());
     broadcast(code, room);
   }
 
@@ -100,6 +103,27 @@ public class RoomWebSocketController {
     broadcast(code, room);
   }
 
+  @MessageMapping("/rooms/{code}/ordering/update")
+  public void updateOrdering(
+      @DestinationVariable String code, @Valid @Payload OrderingUpdateRequest request) {
+    RoomView room = roomService.updateOrdering(code, request.playerId(), request.ordering());
+    broadcast(code, room);
+  }
+
+  @MessageMapping("/rooms/{code}/ordering/confirm")
+  public void confirmOrdering(
+      @DestinationVariable String code, @Valid @Payload PlayerActionRequest request) {
+    RoomView room = roomService.confirmOrdering(code, request.playerId());
+    broadcast(code, room);
+  }
+
+  @MessageMapping("/rooms/{code}/ordering/unlock")
+  public void unlockOrdering(
+      @DestinationVariable String code, @Valid @Payload DefinitionUnlockRequest request) {
+    RoomView room = roomService.unlockOrdering(code, request.requesterId(), request.playerId());
+    broadcast(code, room);
+  }
+
   @MessageMapping("/rooms/{code}/score")
   public void adjustScore(@DestinationVariable String code, @Valid @Payload ScoreRequest request) {
     RoomView room =
@@ -111,6 +135,14 @@ public class RoomWebSocketController {
   public void resetScores(
       @DestinationVariable String code, @Valid @Payload PlayerActionRequest request) {
     RoomView room = roomService.resetScores(code, request.playerId());
+    broadcast(code, room);
+  }
+
+  @MessageMapping("/rooms/{code}/timer")
+  public void controlTimer(@DestinationVariable String code, @Valid @Payload TimerRequest request) {
+    RoomView room =
+        roomService.controlTimer(
+            code, request.requesterId(), request.action(), request.durationSeconds());
     broadcast(code, room);
   }
 

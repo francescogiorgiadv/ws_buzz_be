@@ -18,4 +18,9 @@ public enum RoomMode {
    * mostrare come Vero/Falso.
    */
   BINARY_CHOICE,
+  /**
+   * Il buzzer e' sostituito dalle quattro lettere A/B/C/D che il giocatore
+   * dispone in sequenza e poi conferma.
+   */
+  ORDERING,
 }
