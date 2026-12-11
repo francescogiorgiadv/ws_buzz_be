@@ -2,7 +2,19 @@
     email {$ACME_EMAIL}
 }
 
+# Ogni progetto ha il suo context root sullo stesso dominio.
+# Per aggiungerne uno: un nuovo blocco "handle /<context-root>*" verso il suo container.
 {$DOMAIN} {
     encode zstd gzip
-    reverse_proxy frontend:80
+
+    # GSF Buzzer
+    handle /gsf-buzzer* {
+        reverse_proxy frontend:80
+    }
+
+    # Radice del dominio: per ora porta al buzzer (cambiala quando ci saranno altri progetti).
+    handle {
+        redir / /gsf-buzzer/ 302
+        respond 404
+    }
 }

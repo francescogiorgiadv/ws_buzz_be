@@ -75,16 +75,16 @@ location /ws {
 
 ## Endpoint
 
-### REST — `http://localhost:8080/api/rooms`
+### REST — `http://localhost:8080/gsf-buzzer/api/rooms`
 
 | Metodo | Path | Body | Descrizione |
 |---|---|---|---|
 | POST | `/api/rooms` | `{ "hostName": "..." }` | Crea una stanza, ritorna `{ room, playerId }` |
 | POST | `/api/rooms/{code}/join` | `{ "playerName": "..." }` | Un giocatore entra nella stanza |
 | GET | `/api/rooms/{code}` | — | Snapshot corrente della stanza (utile per reconnect) |
-| GET | `/api/health` | — | Diagnostica dell'installazione: da aprire dal browser con l'URL pubblico, verifica HTTPS/proxy, CORS e profilo (`status` `OK` o `WARN`, con il dettaglio di ogni controllo in `checks`) |
+| GET | `/gsf-buzzer/api/health` | — | Diagnostica dell'installazione: da aprire dal browser con l'URL pubblico, verifica HTTPS/proxy, CORS e profilo (`status` `OK` o `WARN`, con il dettaglio di ogni controllo in `checks`) |
 
-### WebSocket (STOMP) — endpoint `ws://localhost:8080/ws`
+### WebSocket (STOMP) — endpoint `ws://localhost:8080/gsf-buzzer/ws`
 
 Il client invia messaggi su `/app/rooms/{code}/...` e si iscrive a
 `/topic/rooms/{code}` per ricevere lo stato aggiornato della stanza dopo ogni

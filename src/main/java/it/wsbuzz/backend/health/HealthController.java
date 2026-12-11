@@ -21,7 +21,7 @@ import org.springframework.web.socket.config.WebSocketMessageBrokerStats;
 
 /**
  * Diagnostica dell'installazione, da aprire dal browser con l'URL pubblico
- * (es. {@code https://buzz.example.com/api/health}): la richiesta attraversa
+ * (es. {@code https://buzz.example.com/gsf-buzzer/api/health}): la richiesta attraversa
  * reverse proxy e Nginx come quelle dell'app, quindi la risposta mostra se
  * HTTPS, header {@code X-Forwarded-*}, CORS e profilo sono configurati bene.
  *

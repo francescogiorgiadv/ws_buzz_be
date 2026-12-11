@@ -5,7 +5,7 @@
 #   docker compose -f docker-compose.local.yml logs -f backend  # log
 #   docker compose -f docker-compose.local.yml down             # ferma e rimuove i container
 #
-# App su http://localhost:8081 (dai telefoni in LAN: http://<IP del PC>:8081).
+# App su http://localhost:8081/gsf-buzzer/ (dai telefoni in LAN: http://<IP del PC>:8081/gsf-buzzer/).
 
 name: ws-buzz-local
 

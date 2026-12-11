@@ -1,5 +1,7 @@
 # Deploy di ws-buzz con Docker su Ubuntu — build sul server
 
+> **Context root `/gsf-buzzer`.** L'app è servita sotto `https://<dominio>/gsf-buzzer/` (API in `/gsf-buzzer/api`, WebSocket in `/gsf-buzzer/ws`), per poter ospitare altri progetti sullo stesso dominio. I file aggiornati sono in `deploy/server/` (Caddyfile con `handle /gsf-buzzer*`, compose con i file Angular montati in `/usr/share/nginx/html/gsf-buzzer`) e in `ws_buzz/nginx.conf`: se qui sotto un esempio usa ancora i percorsi alla radice, fanno fede quei file.
+
 Guida completa per installare backend (`ws_buzz_be`) e frontend (`ws_buzz`) in container Docker su un server Ubuntu: dalla macchina appena creata fino all'app online in HTTPS, più aggiornamenti, rollback e risoluzione dei problemi.
 
 **Come funziona il deploy:** il server scarica il codice da GitHub e **compila backend e frontend dentro Docker** (Dockerfile presenti nei repository).
@@ -232,7 +234,7 @@ server {
 
 ### A4. Commit e push
 
-Vanno pushate **tutte** le modifiche fatte per il deploy (CORS da variabile d'ambiente, heartbeat, `/api/health`, URL relativi, proxy, toast errori) e i file Docker:
+Vanno pushate **tutte** le modifiche fatte per il deploy (CORS da variabile d'ambiente, heartbeat, `/gsf-buzzer/api/health`, URL relativi, proxy, toast errori) e i file Docker:
 
 ```powershell
 cd C:\ws_buzz\ws_buzz_be
@@ -610,7 +612,7 @@ services:
     mem_limit: 128m
     # "healthy" = Nginx risponde E il backend e' raggiungibile attraverso di lui.
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/gsf-buzzer/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -713,7 +715,7 @@ Il certificato si ottiene di solito in 10–60 secondi. Se compaiono errori, ved
 
 1. **HTTPS**: apri `https://buzz.tuodominio.it`. Il lucchetto dev'essere valido e la home dell'app deve caricarsi.
 2. **Redirect**: apri `http://buzz.tuodominio.it` (senza la s): deve reindirizzare a `https://`.
-3. **Diagnostica**: apri `https://buzz.tuodominio.it/api/health`. Deve risultare `"status":"OK"`. Altrimenti, in `checks` trovi quale controllo è fallito:
+3. **Diagnostica**: apri `https://buzz.tuodominio.it/gsf-buzzer/api/health`. Deve risultare `"status":"OK"`. Altrimenti, in `checks` trovi quale controllo è fallito:
 
    | Campo | Valore atteso | Se è sbagliato |
    |---|---|---|
@@ -752,7 +754,7 @@ docker compose up -d            # sostituisce solo i container cambiati (pochi s
 docker image prune -f           # elimina le immagini vecchie rimaste senza nome
 ```
 
-Verifica su `https://buzz.tuodominio.it/api/health` che `buildTime` sia quello appena prodotto.
+Verifica su `https://buzz.tuodominio.it/gsf-buzzer/api/health` che `buildTime` sia quello appena prodotto.
 
 Per comodità puoi salvare questi comandi in uno script:
 
@@ -832,7 +834,7 @@ Se perdi i certificati, Caddy li richiede di nuovo da solo: non è grave, purch�
 
 ### Monitoraggio (facoltativo)
 
-Configura un servizio gratuito di uptime monitoring (es. UptimeRobot, Better Stack) sull'URL `https://buzz.tuodominio.it/api/health`, con controllo della parola chiave `"status":"OK"`. Ti avvisa via email se il sito o il backend vanno giù.
+Configura un servizio gratuito di uptime monitoring (es. UptimeRobot, Better Stack) sull'URL `https://buzz.tuodominio.it/gsf-buzzer/api/health`, con controllo della parola chiave `"status":"OK"`. Ti avvisa via email se il sito o il backend vanno giù.
 
 ---
 
@@ -854,10 +856,10 @@ Configura un servizio gratuito di uptime monitoring (es. UptimeRobot, Better Sta
 | Pagina **502** generata da Nginx (scritta "nginx") su `/api` o `/ws` | Backend fermo o ancora in avvio (servono 10–20 s) | `docker compose logs backend` |
 | Il sito si carica ma "Stanza non trovata" dopo un aggiornamento | Normale: il riavvio del backend ha chiuso le stanze | Crea una stanza nuova |
 | **404** aprendo `/room/XXXX/play` o con F5 | `nginx.conf` non incluso nell'immagine | Verifica `ws_buzz/nginx.conf` e `docker compose up -d --build frontend` |
-| WebSocket con errore **403** | L'origine non è ammessa | `/api/health` → `checks.cors`; correggi `DOMAIN` in `.env`, poi `docker compose up -d` |
+| WebSocket con errore **403** | L'origine non è ammessa | `/gsf-buzzer/api/health` → `checks.cors`; correggi `DOMAIN` in `.env`, poi `docker compose up -d` |
 | WebSocket che cade ogni 60 s circa | Timeout del proxy | Controlla `proxy_read_timeout` in `nginx.conf`. Se c'è un altro proxy davanti (§14), aumenta anche il suo timeout |
-| Dopo un aggiornamento si vede ancora la versione vecchia | Cache del browser | Ricarica forzata (Ctrl+F5); verifica `buildTime` su `/api/health` |
-| `/api/health` → `checks.https` falso | `X-Forwarded-Proto` non arriva al backend | Verifica `nginx.conf`. Se Docker usa reti fuori da 10.x/172.16–31.x/192.168.x, vedi §13 |
+| Dopo un aggiornamento si vede ancora la versione vecchia | Cache del browser | Ricarica forzata (Ctrl+F5); verifica `buildTime` su `/gsf-buzzer/api/health` |
+| `/gsf-buzzer/api/health` → `checks.https` falso | `X-Forwarded-Proto` non arriva al backend | Verifica `nginx.conf`. Se Docker usa reti fuori da 10.x/172.16–31.x/192.168.x, vedi §13 |
 | Il disco si riempie | Cache di build e immagini vecchie | §11 "Spazio su disco" |
 | **Non ho un dominio** | Senza dominio Let's Encrypt non rilascia il certificato | Solo per prove: nel `Caddyfile` sostituisci `{$DOMAIN}` con `:80`, e in `.env`/compose usa `APP_CORS_ALLOWED_ORIGINS: http://IP_DEL_SERVER`. Il sito sarà in HTTP, non adatto all'uso reale |
 
@@ -867,7 +869,7 @@ Comandi utili per indagare:
 docker compose ps -a                          # stato e codici di uscita
 docker compose logs --tail 200 <servizio>
 docker inspect --format '{{json .State.Health}}' ws-buzz-frontend-1   # dettaglio healthcheck
-docker compose exec frontend wget -qO- http://backend:8080/api/health # backend visto dalla rete interna
+docker compose exec frontend wget -qO- http://backend:8080/gsf-buzzer/api/health # backend visto dalla rete interna
 ```
 
 ---
@@ -889,14 +891,14 @@ docker compose exec frontend wget -qO- http://backend:8080/api/health # backend 
 
 - `server.forward-headers-strategy=native`: il backend legge gli header `X-Forwarded-*` solo se la richiesta arriva da un IP privato (10.x, 172.16–31.x, 192.168.x, localhost). Le reti Docker di default usano questi intervalli. Se hai configurato Docker con pool di indirizzi diversi (`default-address-pools` in `daemon.json`), aggiungi la variabile `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` con una regex degli IP della rete Docker.
 - Heartbeat STOMP ogni 10 s: il WebSocket resta aperto attraverso i proxy.
-- `GET /api/health`: diagnostica dell'installazione (fase H), usata anche dall'healthcheck del container `frontend`.
+- `GET /gsf-buzzer/api/health`: diagnostica dell'installazione (fase H), usata anche dall'healthcheck del container `frontend`.
 - Log su stdout, consultabili con `docker compose logs backend`.
 
 ### Limiti da conoscere
 
 - **Stato in memoria**: ogni riavvio, ricreazione o aggiornamento del backend chiude tutte le stanze attive.
 - **Una sola istanza**: il broker WebSocket è in memoria, con due istanze i giocatori di una stessa stanza non si vedrebbero.
-- Le stanze abbandonate senza "esci" (es. l'host chiude il browser) restano in memoria fino al riavvio successivo. Con l'uso normale non è un problema, e `activeRooms` su `/api/health` permette di tenerle d'occhio.
+- Le stanze abbandonate senza "esci" (es. l'host chiude il browser) restano in memoria fino al riavvio successivo. Con l'uso normale non è un problema, e `activeRooms` su `/gsf-buzzer/api/health` permette di tenerle d'occhio.
 
 ---
 

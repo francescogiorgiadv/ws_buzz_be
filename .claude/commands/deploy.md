@@ -11,8 +11,8 @@ Esegue lo script `C:\ws_buzz\ws_buzz_be\scripts\deploy-ws-buzz.ps1`, che:
 2. compila il backend con Maven 3.8.6 + JDK 21 (`mvn clean package`, test compresi);
 3. compila il frontend (`npm ci` + `ng build`);
 4. crea un archivio con `app.jar`, `browser/`, `nginx.conf`, `RELEASE.txt`;
-5. lo carica sul server in `/opt/ws-buzz/releases/<data-ora>`, sposta `current` e ricrea i container;
-6. conserva le ultime 5 release e verifica `https://<dominio>/api/health`.
+5. lo carica sul server in `/opt/ws-buzz/releases/<data-ora>`, aggiorna `docker-compose.yml` e `Caddyfile` da `deploy/server/` (copie precedenti in `*.bak`), sposta `current` e ricrea i container (backend, frontend, caddy);
+6. conserva le ultime 5 release e verifica `https://<dominio>/gsf-buzzer/api/health`.
 
 Preparazione del server: vedi `DEPLOY_DOCKER_BUILD_PC.md` (fasi A–F).
 

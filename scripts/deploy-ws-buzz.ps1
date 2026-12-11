@@ -84,13 +84,25 @@ Write-Host "`n=== Upload e attivazione su $Server ===" -ForegroundColor Cyan
 scp $Tgz "${Server}:/tmp/ws_buzz-$Release.tgz"
 if ($LASTEXITCODE -ne 0) { throw 'Upload fallito' }
 
+# Configurazione del server (docker-compose.yml e Caddyfile): caricata a ogni deploy,
+# cosi' resta allineata a deploy/server. Le versioni precedenti restano come *.bak.
+$Cfg = "/tmp/ws_buzz-cfg-$Release"
+ssh $Server "mkdir -p $Cfg"
+scp "$Be\deploy\server\docker-compose.yml" "$Be\deploy\server\Caddyfile" "${Server}:$Cfg/"
+if ($LASTEXITCODE -ne 0) { throw 'Upload configurazione server fallito' }
+
 $cmd = "set -e; " +
        "d=$Remote/releases/$Release; mkdir -p `$d; " +
        "tar -xzf /tmp/ws_buzz-$Release.tgz -C `$d; rm /tmp/ws_buzz-$Release.tgz; " +
        "chmod -R a+rX `$d; " +
        "ln -sfn releases/$Release $Remote/current; " +
        "cd $Remote; " +
-       "docker compose up -d --force-recreate backend frontend; " +
+       "sed -i 's/\r`$//' $Cfg/docker-compose.yml $Cfg/Caddyfile; " +
+       "for f in docker-compose.yml Caddyfile; do cp `$f `$f.bak; cp $Cfg/`$f `$f; done; rm -rf $Cfg; " +
+       "if ! docker compose config -q; then " +
+       "for f in docker-compose.yml Caddyfile; do cp `$f.bak `$f; done; " +
+       "echo 'docker-compose.yml non valido: ripristinata la versione precedente' >&2; exit 1; fi; " +
+       "docker compose up -d --force-recreate backend frontend caddy; " +
        "docker compose up -d; " +
        "ls -1 releases | sort -r | tail -n +$($Keep + 1) | while read r; do rm -rf releases/`$r; done; " +
        "docker compose ps"
@@ -99,12 +111,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Attivazione sul server fallita' }
 Remove-Item -Recurse -Force $Stage, $Tgz
 
 # === 5. Verifica ===
-Write-Host "`n=== Verifica https://$Domain/api/health ===" -ForegroundColor Cyan
+Write-Host "`n=== Verifica https://$Domain/gsf-buzzer/api/health ===" -ForegroundColor Cyan
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $health = $null
 for ($i = 0; $i -lt 30 -and -not $health; $i++) {
   Start-Sleep -Seconds 3
-  try { $health = Invoke-RestMethod "https://$Domain/api/health" } catch { }
+  try { $health = Invoke-RestMethod "https://$Domain/gsf-buzzer/api/health" } catch { }
 }
 if (-not $health) { throw "Il sito non risponde dopo 90 s: sul server controlla 'docker compose logs backend caddy'" }
 Write-Host "status: $($health.status)   version: $($health.version)   buildTime: $($health.buildTime)"
